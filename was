@@ -1,36 +1,37 @@
+// Import Express.js
 const express = require('express');
-const bodyParser = require('body-parser');
 
+// Create an Express app
 const app = express();
-const PORT = process.env.PORT || 3000;
 
-// Parse incoming JSON
-app.use(bodyParser.json());
+// Middleware to parse JSON bodies
+app.use(express.json());
 
-// Webhook verification endpoint (GET)
-app.get('/webhook', (req, res) => {
-  const verifyToken = 'YOUR_VERIFY_TOKEN'; // Set this in your Meta dashboard
-  const mode = req.query['hub.mode'];
-  const token = req.query['hub.verify_token'];
-  const challenge = req.query['hub.challenge'];
+// Set port and verify_token
+const port = process.env.PORT || 3000;
+const verifyToken = process.env.VERIFY_TOKEN;
 
-  if (mode && token) {
-    if (mode === 'subscribe' && token === verifyToken) {
-      console.log('WEBHOOK_VERIFIED');
-      res.status(200).send(challenge);
-    } else {
-      res.sendStatus(403);
-    }
+// Route for GET requests
+app.get('/', (req, res) => {
+  const { 'hub.mode': mode, 'hub.challenge': challenge, 'hub.verify_token': token } = req.query;
+
+  if (mode === 'subscribe' && token === verifyToken) {
+    console.log('WEBHOOK VERIFIED');
+    res.status(200).send(challenge);
+  } else {
+    res.status(403).end();
   }
 });
 
-// Webhook event endpoint (POST)
-app.post('/webhook', (req, res) => {
-  console.log('Received webhook:', JSON.stringify(req.body, null, 2));
-  // Process WhatsApp messages here
-  res.sendStatus(200);
+// Route for POST requests
+app.post('/', (req, res) => {
+  const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  console.log(`\n\nWebhook received ${timestamp}\n`);
+  console.log(JSON.stringify(req.body, null, 2));
+  res.status(200).end();
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+// Start the server
+app.listen(port, () => {
+  console.log(`\nListening on port ${port}\n`);
 });
